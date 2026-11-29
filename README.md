@@ -160,4 +160,4 @@ Start → Login → Role-Based Main Menu → Select Operation
 
 ## Mandatory Disclosures
 
-*External Tools / AI Assistance: AI tools (Claude by Anthropic) were used to assist with structuring and drafting the project documentation (README.md) based on the group's project proposal. All content, code, and outputs were reviewed, tested, and verified by Team 7.
+- **External Tools / AI Assistance:** AI tools (Claude by Anthropic) were used to assist with parts of the code implementation, review rubric compliance, verify manual test case outputs, and structure documentation. All code, algorithm logic, and outputs were thoroughly reviewed, tested, and verified by Team 7.
