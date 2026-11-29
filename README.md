@@ -152,10 +152,12 @@ Start → Login → Role-Based Main Menu → Select Operation
 
 ## References
 
-*(Add your references here, for example your course textbook and the Oracle Java documentation.)*
+*Agdon, F. M. P. (2026). *OOP 101 lecture materials* [Course modules]. Batangas State University.
+*Oracle. (n.d.). Java Platform, Standard Edition Documentation. https://docs.oracle.com/en/java/
+*Oracle. (n.d.). The Java Tutorials: Object-Oriented Programming Concepts. https://docs.oracle.com/javase/tutorial/java/concepts/
 
 ---
 
 ## Mandatory Disclosures
 
-*(State any external tools or AI assistance used, as required by your course.)*
+*External Tools / AI Assistance: AI tools (Claude by Anthropic) were used to assist with structuring and drafting the project documentation (README.md) based on the group's project proposal. All content, code, and outputs were reviewed, tested, and verified by Team 7.
