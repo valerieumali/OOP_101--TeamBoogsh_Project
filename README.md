@@ -152,9 +152,9 @@ Start → Login → Role-Based Main Menu → Select Operation
 
 ## References
 
-- *Agdon, F. M. P. (2026). *OOP 101 lecture materials* [Course modules]. Batangas State University.
-- *Oracle. (n.d.). Java Platform, Standard Edition Documentation. https://docs.oracle.com/en/java/
-- *Oracle. (n.d.). The Java Tutorials: Object-Oriented Programming Concepts. https://docs.oracle.com/javase/tutorial/java/concepts/
+- Agdon, F. M. P. (2026). *OOP 101 lecture materials* [Course modules]. Batangas State University.
+- Oracle. (n.d.). Java Platform, Standard Edition Documentation. https://docs.oracle.com/en/java/
+- Oracle. (n.d.). The Java Tutorials: Object-Oriented Programming Concepts. https://docs.oracle.com/javase/tutorial/java/concepts/
 
 ---
 
