@@ -1,4 +1,10 @@
 import javax.swing.*;
+import java.io.*;
+import java.net.URLDecoder;
+import java.net.*;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import javax.swing.border.*;
 import javax.swing.table.*;
 import java.awt.*;
@@ -9,6 +15,7 @@ import java.util.*;
 import java.util.List;
 import java.util.function.*;
 
+
 /*
  * Student Consultation Appointment and Record Management System
  * OOP 101 - Batangas State University (TEAMBOOGSH)
@@ -16,21 +23,202 @@ import java.util.function.*;
  * HOW TO RUN (VS Code or terminal):
  *   javac Main.java
  *   java Main
+ *   Choose HOST on one PC, JOIN on other PCs, or LOCAL ONLY for single-PC use.
  *
  * DEMO ACCOUNTS (password for all: pass1234)
- *   Student    25-01234  Juan D. Dela Cruz      (adviser: Prof. Maria L. Santos)
- *   Student    25-01310  Ana B. Garcia          (adviser: Prof. Maria L. Santos)
- *   Adviser    A-001     Prof. Maria L. Santos
+ *   Student    25-03667  Glenn B. Tabujara      (adviser: Prof. Sheine O. Abe)
+ *   Student    25-02270  Hailey M. Marquez      (adviser: Prof. Sheine O. Abe)
+ *   Student    25-09706  Valerie A. Umali       (adviser: Prof. Sheine O. Abe)
+ *   Adviser    A-001     Prof. Sheine O. Abe
  *   Instructor I-001     Ms. Fatima Marie P. Agdon
- *   Instructor I-002     Mr. Carlo R. Reyes
+ *   Instructor I-002     Mr. Gerald P. Dano
+ *   Instructor I-003     Mr. Lloyd Macatangay
+ *   Instructor I-004     Mrs. Aurelia Vivas
+ *   Instructor I-005     Mr. Lloyd Macatangay
+ *   Instructor I-006     Mr. Joey De Castro
+ *   Instructor I-007     Mr. Joebert Cepillo
+ *   Instructor I-008     Mrs. Jenny Rose Mendoza
  */
+
+
+
+
 public class Main {
     public static void main(String[] args) {
         UIManager.put("swing.boldMetal", Boolean.FALSE);
-        SwingUtilities.invokeLater(() -> {
+        SwingUtilities.invokeLater(() -> startApplication());
+    }
+
+    private static void startApplication() {
+        String[] choices = {"HOST", "JOIN", "LOCAL ONLY", "CANCEL"};
+        int choice = JOptionPane.showOptionDialog(null,
+                "Choose how this computer will use the Consultation System.",
+                "Connection Setup", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                null, choices, choices[0]);
+        if (choice == 3 || choice == JOptionPane.CLOSED_OPTION) return;
+
+        try {
+            if (choice == 0) {
+                NetworkSync.configureHost();
+                NetworkSync.startHostServer();
+                String ip = NetworkSync.findTailscaleIPv4();
+                JOptionPane.showMessageDialog(null,
+                        "HOST MODE IS RUNNING\n\nTailscale IP: " + ip +
+                        "\nPort: " + NetworkSync.PORT +
+                        "\n\nKeep this computer and this application running.\nOther devices should choose JOIN and enter this IP.",
+                        "Host Started", JOptionPane.INFORMATION_MESSAGE);
+            } else if (choice == 1) {
+                String ip = JOptionPane.showInputDialog(null,
+                        "Enter the HOST computer's Tailscale IPv4 address (100.x.x.x):",
+                        "Join Host", JOptionPane.QUESTION_MESSAGE);
+                if (ip == null || ip.trim().isEmpty()) return;
+                NetworkSync.configureJoin(ip.trim());
+                // Verify connection before opening the application.
+                NetworkSync.getSnapshot();
+                JOptionPane.showMessageDialog(null, "Connected to host " + ip.trim() + ".",
+                        "Connected", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                NetworkSync.configureLocal();
+            }
+
             AppFrame.applyDefaultFont(new Font("SansSerif", Font.PLAIN, 13));
-            new AppFrame(new DataStore()).setVisible(true);
-        });
+            DataStore store = new DataStore();
+            new AppFrame(store).setVisible(true);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(null,
+                    "Could not start the application.\n\n" + ex.getMessage() +
+                    "\n\nCheck that the Host is running, the Tailscale IP is correct, and TCP port " + NetworkSync.PORT + " is allowed through Windows Firewall.",
+                    "Connection Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+}
+
+/* =====================================================================
+ *  TAILSCALE TCP SYNC
+ *  HOST stores the authoritative consultation_data.txt file.
+ *  JOIN devices download it on refresh and upload changes to the Host.
+ * ===================================================================== */
+class NetworkSync {
+    static final int PORT = 5050;
+    private static final int MAX_BYTES = 5 * 1024 * 1024;
+    private static volatile String mode = "LOCAL";
+    private static volatile String hostAddress = "";
+    private static volatile boolean serverStarted = false;
+
+    static boolean isJoin() { return "JOIN".equals(mode); }
+    static boolean isHost() { return "HOST".equals(mode); }
+    static void configureHost() { mode = "HOST"; hostAddress = "127.0.0.1"; }
+    static void configureJoin(String ip) { mode = "JOIN"; hostAddress = ip; }
+    static void configureLocal() { mode = "LOCAL"; hostAddress = ""; }
+
+    static void startHostServer() throws IOException {
+        if (serverStarted) return;
+        ServerSocket server = new ServerSocket();
+        server.setReuseAddress(true);
+        server.bind(new InetSocketAddress("0.0.0.0", PORT));
+        serverStarted = true;
+        Thread worker = new Thread(() -> {
+            while (true) {
+                try {
+                    Socket client = server.accept();
+                    Thread handler = new Thread(() -> handleClient(client), "Consultation-Client");
+                    handler.setDaemon(true);
+                    handler.start();
+                } catch (IOException ex) {
+                    System.err.println("Sync server stopped: " + ex.getMessage());
+                    break;
+                }
+            }
+        }, "Consultation-Sync-Server");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private static Path dataPath() {
+        return new File(System.getProperty("consult.data", "consultation_data.txt")).toPath().toAbsolutePath();
+    }
+
+    private static synchronized void handleClient(Socket socket) {
+        try (Socket s = socket;
+             DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+             DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream()))) {
+            s.setSoTimeout(10000);
+            String command = in.readUTF();
+            if ("GET".equals(command)) {
+                byte[] data = Files.exists(dataPath()) ? Files.readAllBytes(dataPath()) : new byte[0];
+                out.writeInt(data.length);
+                out.write(data);
+                out.flush();
+            } else if ("PUT".equals(command)) {
+                int length = in.readInt();
+                if (length < 0 || length > MAX_BYTES) throw new IOException("Invalid data size.");
+                byte[] data = new byte[length];
+                in.readFully(data);
+                Path target = dataPath();
+                Files.createDirectories(target.getParent());
+                Path temp = target.resolveSibling(target.getFileName() + ".network.tmp");
+                Files.write(temp, data);
+                try {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                out.writeUTF("OK");
+                out.flush();
+            } else {
+                out.writeUTF("ERROR: Unknown command");
+                out.flush();
+            }
+        } catch (IOException ex) {
+            System.err.println("Sync client error: " + ex.getMessage());
+        }
+    }
+
+    static byte[] getSnapshot() throws IOException {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(hostAddress, PORT), 5000);
+            socket.setSoTimeout(10000);
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+            DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
+            out.writeUTF("GET"); out.flush();
+            int length = in.readInt();
+            if (length < 0 || length > MAX_BYTES) throw new IOException("Host sent an invalid data size.");
+            byte[] data = new byte[length];
+            in.readFully(data);
+            return data;
+        }
+    }
+
+    static void putSnapshot(byte[] data) throws IOException {
+        if (data.length > MAX_BYTES) throw new IOException("Data is too large to synchronize.");
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(hostAddress, PORT), 5000);
+            socket.setSoTimeout(10000);
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+            DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
+            out.writeUTF("PUT"); out.writeInt(data.length); out.write(data); out.flush();
+            String response = in.readUTF();
+            if (!"OK".equals(response)) throw new IOException("Host rejected the update: " + response);
+        }
+    }
+
+    static String findTailscaleIPv4() {
+        try {
+            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                NetworkInterface ni = interfaces.nextElement();
+                Enumeration<InetAddress> addresses = ni.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    InetAddress a = addresses.nextElement();
+                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) {
+                        byte[] b = a.getAddress();
+                        int second = b[1] & 0xff;
+                        if ((b[0] & 0xff) == 100 && second >= 64 && second <= 127) return a.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+        return "Not detected. Open Tailscale and copy this device's 100.x.x.x address.";
     }
 }
 
@@ -255,7 +443,7 @@ class Adviser extends User {
         List<Appointment> out = new ArrayList<>();
         for (Appointment a : ds.getAppointments()) {
             User u = ds.findUser(a.getStudentId());
-            if (u instanceof Student && ((Student) u).getAdviserId().equals(getAdviserId())) {
+            if (u instanceof Student && ((Student) u).getAdviserId().equalsIgnoreCase(getAdviserId())) {
                 out.add(a);
             }
         }
@@ -402,6 +590,9 @@ class Slot {
 
 /** One appointment request / consultation record. */
 class Appointment {
+    /** Called whenever an appointment changes, so DataStore can save it to the shared file. */
+    static Runnable onChange = () -> { };
+
     private final String studentId;
     private final String instructorId;
     private Slot slot;
@@ -431,6 +622,7 @@ class Appointment {
 
     void setSlot(Slot slot) {
         this.slot = slot;
+        onChange.run();
     }
 
     String getPurpose() {
@@ -443,6 +635,7 @@ class Appointment {
 
     void setStatus(Status status) {
         this.status = status;
+        onChange.run();
     }
 
     String getNotes() {
@@ -451,6 +644,7 @@ class Appointment {
 
     void setNotes(String notes) {
         this.notes = notes;
+        onChange.run();
     }
 
     String getForwardedBy() {
@@ -459,6 +653,7 @@ class Appointment {
 
     void setForwardedBy(String forwardedBy) {
         this.forwardedBy = forwardedBy;
+        onChange.run();
     }
 }
 
@@ -471,8 +666,139 @@ class DataStore {
     private final List<Slot> slots = new ArrayList<>();
     private final List<Appointment> appointments = new ArrayList<>();
 
+    // Shared data file. Put it in a folder that every device can open
+    // (Google Drive / OneDrive / network folder), or set -Dconsult.data=PATH
+    private final File dataFile = new File(System.getProperty("consult.data", "consultation_data.txt"));
+    private boolean loading = false;
+
     DataStore() {
         seed();
+        if (NetworkSync.isJoin()) {
+            reload(); // download the Host's data; never upload demo seed data on startup
+        } else if (dataFile.exists()) {
+            reload();
+        } else {
+            save();
+        }
+        Appointment.onChange = this::save;
+    }
+
+    /* ---------- SHARED FILE: save / reload ---------- */
+
+    private static String enc(String t) {
+        try {
+            return URLEncoder.encode(t == null ? "" : t, "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            return "";
+        }
+    }
+
+    private static String dec(String t) {
+        try {
+            return URLDecoder.decode(t, "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            return t;
+        }
+    }
+
+    /** Serializes all slots and appointments and synchronizes to the Host when in JOIN mode. */
+    private byte[] serializeData() {
+        StringBuilder sb = new StringBuilder();
+        for (Slot s : slots) {
+            sb.append("S\t").append(s.getInstructorId()).append('\t').append(s.getDate()).append('\t')
+                    .append(s.getStart()).append('\t').append(s.getEnd()).append('\n');
+        }
+        for (Appointment a : appointments) {
+            Slot s = a.getSlot();
+            sb.append("A\t").append(a.getStudentId()).append('\t').append(s.getInstructorId()).append('\t')
+                    .append(s.getDate()).append('\t').append(s.getStart()).append('\t').append(s.getEnd()).append('\t')
+                    .append(enc(a.getPurpose())).append('\t').append(a.getStatus().name()).append('\t')
+                    .append(enc(a.getNotes())).append('\t').append(enc(a.getForwardedBy())).append('\n');
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    synchronized void save() {
+        if (loading) return;
+        try {
+            byte[] bytes = serializeData();
+            Path target = dataFile.toPath().toAbsolutePath();
+            Path parent = target.getParent();
+            if (parent != null) Files.createDirectories(parent);
+            Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+            Files.write(tmp, bytes);
+            try {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (NetworkSync.isJoin()) {
+                NetworkSync.putSnapshot(bytes);
+            }
+        } catch (IOException e) {
+            System.err.println("Could not save/synchronize data: " + e.getMessage());
+            JOptionPane.showMessageDialog(null,
+                    "The data could not be synchronized with the Host.\n" + e.getMessage() +
+                    "\n\nYour local copy was kept if it could be saved.",
+                    "Synchronization Warning", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    /** Downloads the newest Host snapshot in JOIN mode, then loads the local cache. */
+    synchronized void reload() {
+        List<Slot> newSlots = new ArrayList<>();
+        List<Appointment> newAppts = new ArrayList<>();
+        loading = true;
+        try {
+            byte[] content;
+            if (NetworkSync.isJoin()) {
+                content = NetworkSync.getSnapshot();
+                Path target = dataFile.toPath().toAbsolutePath();
+                Path parent = target.getParent();
+                if (parent != null) Files.createDirectories(parent);
+                Files.write(target, content);
+            } else {
+                if (!dataFile.exists()) return;
+                content = Files.readAllBytes(dataFile.toPath());
+            }
+            String all = new String(content, StandardCharsets.UTF_8);
+            for (String line : all.split("\\R")) {
+                if (line.isEmpty()) continue;
+                String[] p = line.split("\\t", -1);
+                if (p[0].equals("S") && p.length == 5) {
+                    newSlots.add(new Slot(p[1], LocalDate.parse(p[2]), LocalTime.parse(p[3]), LocalTime.parse(p[4])));
+                } else if (p[0].equals("A") && p.length == 10) {
+                    LocalDate d = LocalDate.parse(p[3]);
+                    LocalTime st = LocalTime.parse(p[4]);
+                    LocalTime en = LocalTime.parse(p[5]);
+                    Slot slot = null;
+                    for (Slot x : newSlots) {
+                        if (x.getInstructorId().equals(p[2]) && x.getDate().equals(d)
+                                && x.getStart().equals(st) && x.getEnd().equals(en)) {
+                            slot = x; break;
+                        }
+                    }
+                    if (slot == null) slot = new Slot(p[2], d, st, en);
+                    Appointment a = new Appointment(p[1], slot, dec(p[6]));
+                    a.setStatus(Status.valueOf(p[7]));
+                    a.setNotes(dec(p[8]));
+                    a.setForwardedBy(dec(p[9]));
+                    newAppts.add(a);
+                }
+            }
+            slots.clear(); slots.addAll(newSlots);
+            appointments.clear(); appointments.addAll(newAppts);
+        } catch (IOException | RuntimeException e) {
+            System.err.println("Could not refresh shared data: " + e.getMessage());
+            if (NetworkSync.isJoin()) {
+                JOptionPane.showMessageDialog(null,
+                        "Could not get the latest data from the Host.\n" + e.getMessage() +
+                        "\n\nCheck Tailscale and the Host computer.",
+                        "Sync Connection Warning", JOptionPane.WARNING_MESSAGE);
+            }
+        } finally {
+            loading = false;
+        }
     }
 
     User authenticate(String role, String id, String pw) throws AppException {
@@ -548,6 +874,7 @@ class DataStore {
             }
         }
         slots.add(n);
+        save();
         return n;
     }
 
@@ -559,11 +886,18 @@ class DataStore {
             throw new AppException("This slot has an active appointment and cannot be removed.");
         }
         slots.remove(s);
+        save();
     }
 
     Appointment book(Student st, Slot slot, String purpose) throws AppException {
         if (slot == null) {
             throw new AppException("Please select an available date and time.");
+        }
+        // Get the newest data first, so two devices cannot book the same slot.
+        reload();
+        slot = findSlot(slot.getInstructorId(), slot.getDate(), slot.getStart(), slot.getEnd());
+        if (slot == null) {
+            throw new AppException("This slot is no longer available.");
         }
         if (purpose == null || purpose.trim().isEmpty()) {
             throw new AppException("Please enter the purpose of your consultation.");
@@ -578,6 +912,7 @@ class DataStore {
         }
         Appointment ap = new Appointment(st.getStudentId(), slot, purpose.trim());
         appointments.add(ap);
+        save();
         return ap;
     }
 
@@ -598,29 +933,60 @@ class DataStore {
 
     private void seed() {
         String pw = "pass1234";
-        users.add(new Student("25-03667", "Glenn B. Tabujara", pw, "BSIT", "A-1001"));
-        users.add(new Student("25-02270", "Hailey M. Marquez", pw, "BSIT", "A-1001"));
-        users.add(new Student("25-09706", "Valerie A. Umali", pw, "BSIT", "A-1001"));
-        users.add(new Adviser("A-001", "Prof. Sheine O. Abe", pw, "IT-2107"));
-        users.add(new Instructor("I-001", "Ms. Fatima Marie P. Agdon", pw, "OOP 101"));
-        users.add(new Instructor("I-002", "Mr. Gerald P. Dano", pw, "PT 101"));
 
-        Slot a1 = seedSlot("I-001", 10, 21, 10, 0, 11, 0);
-        Slot a2 = seedSlot("I-001", 10, 8, 9, 0, 10, 0);
-        seedSlot("I-001", 10, 22, 9, 0, 10, 0);
-        seedSlot("I-001", 10, 28, 14, 0, 15, 0);
-        Slot r1 = seedSlot("I-002", 10, 23, 14, 0, 15, 0);
-        Slot r2 = seedSlot("I-002", 10, 22, 13, 0, 14, 0);
-        Slot r3 = seedSlot("I-002", 10, 15, 15, 0, 16, 0);
-        seedSlot("I-002", 10, 29, 10, 0, 11, 0);
+        // IDs used below (the adviser ID in each Student MUST match the Adviser's ID).
+        final String GLENN = "25-03667";
+        final String HAILEY = "25-02270";
+        final String VALERIE = "25-09706";
+        final String ADVISER = "A-001";
+        final String AGDON = "I-001";
+        final String DANO = "I-002";
+        final String VERGARA = "I-003";
+        final String MACATANGAY = "I-004";
+        final String VIVAS = "I-005";
+        final String DECASTRO = "I-006";
+        final String CEPILLO = "I-007";
+        final String MENDOZA = "I-008";
+        
 
-        seedAppt("25-01234", a1, "Grade Inquiry", Status.PENDING, "", "");
-        seedAppt("25-01234", r1, "Project Advice", Status.APPROVED, "", "Prof. Maria L. Santos");
-        seedAppt("25-01234", a2, "Quiz Concern", Status.COMPLETED,
-                "Reviewed Quiz 1 answers; student to revise the Chapter 2 exercises.", "Prof. Maria L. Santos");
-        seedAppt("25-01310", r2, "Project Advice", Status.PENDING, "", "");
-        seedAppt("25-01310", r3, "Project Advice", Status.COMPLETED,
-                "Discussed the project scope and agreed on the submission timeline.", "Prof. Maria L. Santos");
+        users.add(new Student(GLENN, "Glenn B. Tabujara", pw, "BSIT", ADVISER));
+        users.add(new Student(HAILEY, "Hailey M. Marquez", pw, "BSIT", ADVISER));
+        users.add(new Student(VALERIE, "Valerie A. Umali", pw, "BSIT", ADVISER));
+        users.add(new Adviser(ADVISER, "Prof. Sheine O. Abe", pw, "IT-2107"));
+        users.add(new Instructor(AGDON, "Ms. Fatima Marie P. Agdon", pw, "OOP 101"));
+        users.add(new Instructor(DANO, "Mr. Gerald P. Dano", pw, "PT 101"));
+        users.add(new Instructor(VERGARA, "Mrs. Ninfa Vergara", pw, "ETHICS"));
+        users.add(new Instructor(MACATANGAY, "Mr. Lloyd Macatangay", pw, "NET 101"));
+        users.add(new Instructor(VIVAS, "Mrs. Aurelia Vivas", pw, "PHY 1"));
+        users.add(new Instructor(DECASTRO, "Mr. Joey De Castro", pw, "PATHFIT 3"));
+        users.add(new Instructor(CEPILLO, "Mr. Joebert Cepillo", pw, "AI 101"));
+        users.add(new Instructor(MENDOZA, "Mrs. Jenny Rose Mendoza", pw, "CC 104"));
+
+
+
+
+
+
+
+
+        // Open consultation slots (instructors can add more under "Set Available Schedule").
+        Slot a1 = seedSlot(AGDON, 10, 21, 10, 0, 11, 0);
+        Slot a2 = seedSlot(AGDON, 10, 8, 9, 0, 10, 0);
+        seedSlot(AGDON, 10, 22, 9, 0, 10, 0);
+        seedSlot(AGDON, 10, 28, 14, 0, 15, 0);
+        Slot r1 = seedSlot(DANO, 10, 23, 14, 0, 15, 0);
+        Slot r2 = seedSlot(DANO, 10, 22, 13, 0, 14, 0);
+        Slot r3 = seedSlot(DANO, 10, 15, 15, 0, 16, 0);
+        seedSlot(DANO, 10, 29, 10, 0, 11, 0);
+
+        // Sample requests (they belong to the students above, so the adviser can see them).
+        seedAppt(GLENN, a1, "Grade Inquiry", Status.PENDING, "", "");
+        seedAppt(GLENN, r1, "Project Advice", Status.APPROVED, "", "Prof. Sheine O. Abe");
+        seedAppt(GLENN, a2, "Quiz Concern", Status.COMPLETED,
+                "Reviewed Quiz 1 answers; student to revise the Chapter 2 exercises.", "Prof. Sheine O. Abe");
+        seedAppt(HAILEY, r2, "Project Advice", Status.PENDING, "", "");
+        seedAppt(HAILEY, r3, "Project Advice", Status.COMPLETED,
+                "Discussed the project scope and agreed on the submission timeline.", "Prof. Sheine O. Abe");
     }
 }
 
@@ -930,6 +1296,7 @@ class AppFrame extends JFrame {
 
         Runnable doLogin = () -> {
             try {
+                ds.reload();   // get the latest data from the shared file
                 if (role.getSelectedIndex() == 0) {
                     throw new AppException("Login failed. Please check your details and try again.");
                 }
@@ -950,7 +1317,8 @@ class AppFrame extends JFrame {
         body.setBorder(new EmptyBorder(14, 14, 6, 14));
         body.add(form(new String[]{"Role", "User ID", "Password"}, new JComponent[]{role, id, pw}), BorderLayout.CENTER);
         JLabel demo = new JLabel("<html><div style='color:#555555'>Demo logins (password: pass1234) &mdash; "
-                + "Student: 25-01234 or 25-01310 &nbsp;|&nbsp; Adviser: A-001 &nbsp;|&nbsp; Instructor: I-001 or I-002</div></html>");
+                + "Student: 25-03667, 25-02270 or 25-09706 &nbsp;|&nbsp; Adviser: A-001 &nbsp;|&nbsp; "
+                + "Instructor: I-001 or I-002</div></html>");
         demo.setFont(new Font("SansSerif", Font.PLAIN, 11));
         demo.setBorder(new EmptyBorder(8, 0, 0, 0));
         JPanel south = new JPanel(new BorderLayout());
@@ -970,6 +1338,7 @@ class AppFrame extends JFrame {
      * ------------------------------------------------------------------ */
 
     private void showMenu() {
+        ds.reload();   // show the latest bookings from other devices
         getRootPane().setDefaultButton(null);
         String[][] items = current.displayMenu();
         JPanel list = new JPanel(new GridLayout(items.length, 1));
@@ -1028,6 +1397,9 @@ class AppFrame extends JFrame {
     }
 
     private void menuAction(String label) {
+        if (!label.equals("Logout")) {
+            ds.reload();   // open every screen with the newest data
+        }
         switch (label) {
             case "Book Appointment":
                 showBook();
@@ -1540,6 +1912,7 @@ class AppFrame extends JFrame {
         widths(t, w);
         JTextField q = new JTextField(24);
         JTextArea notes = area(3, false);
+        boolean canEdit = current instanceof Instructor;
         List<Appointment> shown = new ArrayList<>();
 
         Runnable refresh = () -> {
@@ -1570,11 +1943,17 @@ class AppFrame extends JFrame {
             int r = t.getSelectedRow();
             if (r < 0 || r >= shown.size()) {
                 notes.setText("");
+                notes.setEditable(false);
                 return;
             }
             Appointment a = shown.get(r);
-            notes.setText(a.getStatus() == Status.COMPLETED ? a.getNotes()
-                    : "No notes yet. Notes are saved once the consultation is completed.");
+            if (a.getStatus() == Status.COMPLETED) {
+                notes.setText(a.getNotes());
+                notes.setEditable(canEdit);
+            } else {
+                notes.setText("No notes yet. Notes are saved once the consultation is completed.");
+                notes.setEditable(false);
+            }
         });
 
         JButton search = btn(searchLabel);
@@ -1587,6 +1966,24 @@ class AppFrame extends JFrame {
             refresh.run();
         });
         back.addActionListener(e -> showMenu());
+
+        JButton saveNotes = btn("Save Notes");
+        saveNotes.addActionListener(e -> {
+            int r = t.getSelectedRow();
+            if (r < 0 || r >= shown.size()) {
+                JOptionPane.showMessageDialog(this, "Please click a record in the table first.",
+                        "Save Notes", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            String text = notes.getText().trim();
+            if (text.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "The notes cannot be empty.",
+                        "Save Notes", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            shown.get(r).setNotes(text);
+            JOptionPane.showMessageDialog(this, "Notes saved.", "Save Notes", JOptionPane.INFORMATION_MESSAGE);
+        });
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         top.setOpaque(false);
@@ -1615,6 +2012,10 @@ class AppFrame extends JFrame {
         body.add(top, BorderLayout.NORTH);
         body.add(scroll(t, 220), BorderLayout.CENTER);
         body.add(notesRow, BorderLayout.SOUTH);
-        setScreen(screen(header(name), body, bar(search, clear, back)), 0);
+        if (canEdit) {
+            setScreen(screen(header(name), body, bar(search, saveNotes, clear, back)), 0);
+        } else {
+            setScreen(screen(header(name), body, bar(search, clear, back)), 0);
+        }
     }
 }
