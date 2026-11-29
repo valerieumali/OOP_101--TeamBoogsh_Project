@@ -28,7 +28,6 @@ A Java-based application that organizes student consultation appointments, advis
 | **Tabujara, Glenn B.** | 25-03667 | [@glenntabujara23](https://github.com/glenntabujara23) | Project flow planning, Program Flow section, and Expected Output screens |
 | **Umali, Valerie A.** | 25-09706 | [@valerieumali](https://github.com/valerieumali) | Project Background, General and Specific Objectives, GitHub repository setup, and project file organization |
 
-> Tasks above are from the project proposal. Add development tasks (classes, testing, documentation) as the project progresses.
 
 ---
 
