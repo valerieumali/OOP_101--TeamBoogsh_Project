@@ -1,162 +1,149 @@
-# OOP 101 - Team Boogsh Project
-# Student Consultation Appointment and Record Management System
+<div align="center">
+Student Consultation Appointment and Record Management System
+Book it. Review it. Approve it. Record it.
 
-**OOP 101 Final Project | Team 7 (TEAMBOOGSH), Section IT-2107**
+OOP 101 Final Project | Team 7 (TEAMBOOGSH) | Section IT-2107 College of Informatics and Computing Sciences, Batangas State University – The National Engineering University, Alangilan Campus
 
-A Java-based application that organizes student consultation appointments, adviser reviews, instructor schedules, and consultation records, with role-based menus for students, advisers, and instructors.
+</div>
 
----
+Project Overview
 
-## Table of Contents
+Students often need to meet with instructors to ask questions, discuss grades, or get help with school-related concerns. But arranging a consultation through messages or manual records leads to missed appointments, schedule conflicts, and lost consultation history.
 
-- [Team Members and Task Distribution](#team-members-and-task-distribution)
-- [How to Compile and Run](#how-to-compile-and-run)
-- [Input Guide and Validation Rules](#input-guide-and-validation-rules)
-- [Output and UI Guide](#output-and-ui-guide)
-- [OOP Concepts and Class Design](#oop-concepts-and-class-design)
-- [Project Limitations](#project-limitations)
-- [References](#references)
-- [Mandatory Disclosures](#mandatory-disclosures)
+The Student Consultation Appointment and Record Management System is a Java-based application that makes the whole process organized. Students book an available schedule, advisers review each request and forward it to the concerned instructor, and instructors approve, reschedule, or decline requests and keep records of completed consultations.
 
----
+Project Features
+Feature	Description
+ Role-Based Login	Students, advisers, and instructors log in and each sees only their own menu
+ Appointment Booking	Students select an instructor, an available date and time, and a consultation purpose
+ Schedule Availability	Instructors set available slots; the system checks for overlapping or already-taken slots
+ Appointment Management	Students cancel requests, advisers forward or decline them, and instructors approve, reschedule, or decline them. Each user sees the updated status on their own screen
+ Consultation Records	Completed consultations are saved with the date, purpose, status, and notes
+ Search and Appointment History	Each user can search appointments and review previous consultation records shown for their role
 
-## Team Members and Task Distribution
-
-| Member | SR-Code | GitHub | Responsibilities |
-|--------|---------|--------|------------------|
-| **Marquez, Hailey M.** | 25-02270 | [@halleigh-m](https://github.com/halleigh-m) | Fonts, spelling, line spacing, and alignment of the proposal; checking that roles, features, and limitations do not contradict the flow; Target Users and Proposed Features tables |
-| **Tabujara, Glenn B.** | 25-03667 | [@glenntabujara23](https://github.com/glenntabujara23) | Project flow planning, Program Flow section, and Expected Output screens |
-| **Umali, Valerie A.** | 25-09706 | [@valerieumali](https://github.com/valerieumali) | Project Background, General and Specific Objectives, GitHub repository setup, and project file organization |
-
-
----
-
-## How to Compile and Run
-
-### Prerequisites
-
-- Java Development Kit (JDK) installed and added to your system `PATH`. *(Specify the minimum version your team uses.)*
-
-### Option A: Terminal / Command Prompt
-
-1. Clone or download this repository and open a terminal inside the project folder.
-
-   ```bash
-   git clone https://github.com/valerieumali/OOP_101-Project_Proposal.git
-   cd OOP_101-Project_Proposal
-   ```
-
-2. Compile all Java source files:
-
-   ```bash
-   javac *.java
-   ```
-
-3. Launch the application:
-
-   ```bash
-   java Main
-   ```
-
-   
-### Option B: IDE (IntelliJ IDEA, Eclipse, NetBeans, or VS Code)
-
-1. Open the project folder in your IDE.
-2. Locate the main class and run its `main(String[] args)` method.
-
----
-
-## Input Guide and Validation Rules
-
-1. **Login:** Select a role (Student, Adviser, or Instructor), then enter your User ID (e.g., `25-01234`) and password.
-2. **Book Appointment (Student):** Choose an instructor, an available date and time, and a consultation purpose.
-3. **Set Available Schedule (Instructor):** Enter a date and a time slot (e.g., `Oct 21, 2026`, `10:00 AM – 11:00 AM`).
-4. **Request Actions:** Select a request from the list, then choose an action (Forward or Decline for advisers; Approve, Reschedule, or Decline for instructors).
-5. **Record Consultation (Instructor):** Enter the notes of a finished consultation for the selected appointment.
-6. **Error Handling:** The system shows a clear message, without crashing, for:
-   - Invalid User ID, password, or role
-   - Invalid menu choices or input
-   - Unavailable or already-taken slots ("This slot is already taken.")
-   - Overlapping instructor slots ("This time slot overlaps with an existing slot.")
-   - Duplicate bookings ("You already have a request for this slot.")
-
----
-
-## Output and UI Guide
-
-### Role-Based Menus
-
-| Role | Menu Options |
-|------|--------------|
-| **Student** | Book Appointment · Check Appointment Status · Cancel Appointment · View Consultation Records · Logout |
-| **Adviser** | Review Student Requests · Forward Request to Instructor · Monitor Advisees' Consultations · Logout |
-| **Instructor** | Set Available Schedule · Manage Forwarded Requests · Record Completed Consultation · View Consultation Records · Logout |
-
-### Appointment Status Lifecycle
-
-```
-Pending → Forwarded → Approved → Completed
-
-Declined  (by adviser or instructor)
-Cancelled (by student)
-```
-
-Every request must be reviewed and forwarded by the adviser before the instructor can approve, reschedule, or decline it. The updated status is shown to every user concerned.
-
-### Consultation Records
-
-Completed consultations are saved with the **date, purpose, status, and instructor's notes**. Each role views only the records relevant to them, and records can be searched.
-
-### Program Flow
-
-```
-Start → Login → Role-Based Main Menu → Select Operation
-      → Validate Input → Process Request → Display Result
-      → Return to Main Menu → Logout / Exit
-```
-
----
-
-## OOP Concepts and Class Design
-
-| Concept | Application |
-|---------|-------------|
-| Classes and Objects | `User`, `Student`, `Adviser`, `Instructor`, and `AppointmentRecord` represent the system entities |
-| Methods | Booking, cancelling, reviewing, forwarding, approving, searching, and updating appointments |
-| Encapsulation | User, appointment, and record data are private and accessed through methods |
-| Inheritance | `Student`, `Adviser`, and `Instructor` inherit shared attributes and behavior from `User` |
-| Polymorphism | `displayMenu()` behaves differently per role |
-| Abstraction | `User` defines common behavior while hiding implementation details |
-| Exception Handling | Handles invalid login, invalid input, overlapping schedules, duplicate bookings, and invalid choices |
-| Arrays / Data Handling | Arrays or `ArrayList` store users, schedules, appointments, and records |
-
-| Class | Main Attributes | Main Methods |
-|-------|-----------------|--------------|
-| `User` | `userId`, `name`, `password`, `role` | `login()`, `displayMenu()`, `logout()` |
-| `Student` | `studentId`, `program`, `adviserId` | `bookAppointment()`, `checkStatus()`, `cancelAppointment()`, `viewRecords()` |
-| `Adviser` | `adviserId`, `advisedSection` | `reviewRequest()`, `forwardRequest()`, `declineRequest()`, `monitorAdvisees()` |
-| `Instructor` | `instructorId`, `subject`, `advisedSection` | `setSchedule()`, `manageAppointment()`, `reviewRequest()`, `forwardRequest()`, `recordConsultation()` |
+ OOP Principles Applied
+Principle	How it is used in this project
+Encapsulation	User, appointment, and record data are kept private and accessed through methods
+Inheritance	Student, Adviser, and Instructor inherit common attributes and behavior from User
+Polymorphism	displayMenu() behaves differently for each role, so every user sees only their own menu after login
+Abstraction	User defines common behavior while hiding implementation details
 
 
 
----
 
-## Project Limitations
 
-- **Limited user access:** For students, advisers, and instructors of Batangas State University only. No administrator or other roles.
-- **Fixed approval process:** Every request is first reviewed and forwarded by the adviser. Students can only request or cancel, and there is no negotiation or messaging inside the system.
-- **No payment services:** The system only manages consultation appointments and records.
 
----
 
-## References
 
-- Agdon, F. M. P. (2026). *OOP 101 lecture materials* [Course modules]. Batangas State University.
-- Oracle. (n.d.). Java Platform, Standard Edition Documentation. https://docs.oracle.com/en/java/
-- Oracle. (n.d.). The Java Tutorials: Object-Oriented Programming Concepts. https://docs.oracle.com/javase/tutorial/java/concepts/
 
----
 
-## Mandatory Disclosures
 
-- **External Tools / AI Assistance:** AI tools (Claude by Anthropic) were used to assist with parts of the code implementation, review rubric compliance, verify manual test case outputs, and structure documentation. All code, algorithm logic, and outputs were thoroughly reviewed, tested, and verified by Team 7.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+How to Run the Program
+
+Prerequisite: Java Development Kit (JDK) installed and added to your system PATH.
+
+Option A: Terminal / Command Prompt
+
+Clone this repository, or download it as a ZIP and extract all the files. Then open a terminal inside the project folder:
+bash
+git clone https://github.com/valerieumali/OOP_101-Project_Proposal.git
+cd OOP_101-Project_Proposal
+Compile all Java source files:
+bash
+javac *.java
+Launch the application:
+bash
+java Main
+
+
+Option B: IDE (IntelliJ IDEA, Eclipse, NetBeans, or VS Code)
+
+Open the project folder in your IDE.
+Locate the main class and run its main(String[] args) method.
+
+Sample Screenshots / Output / Highlights
+Login Screen
+<img width="1215" height="872" alt="image" src="https://github.com/user-attachments/assets/06200548-e6c2-4311-8f79-b2f1c25de454" />
+
+Student: Book Appointment
+<img width="1211" height="886" alt="image" src="https://github.com/user-attachments/assets/635ad701-fc7a-4567-b14f-c63b24c4337c" />
+
+Adviser: Review and Forward Requests
+<img width="1207" height="867" alt="image" src="https://github.com/user-attachments/assets/152963ce-9327-4795-8704-6a98fc977336" />
+<img width="1211" height="872" alt="image" src="https://github.com/user-attachments/assets/b2e43ade-4b54-43cd-a31b-d21f048aaf38" />
+
+Instructor: Manage Forwarded Requests
+<img width="1211" height="871" alt="image" src="https://github.com/user-attachments/assets/0cc15739-9cf4-4bda-b324-870fe0d03787" />
+
+
+Highlights
+
+* Status updates (Pending → Forwarded → Approved → Completed) are shown to everyone involved.
+* Overlapping schedules and duplicate bookings are caught before they are saved.
+* Each role sees only the menu and records that belong to them.
+
+
+Thank You
+
+Thank you for checking out our project! We built this system to make consultations simpler for students, advisers, and instructors, and we learned a lot about object-oriented programming along the way.
+
+
+👥 Team Members
+
+TEAMBOOGSH | Team 7 | Section IT-2107
+
+Member	SR-Code	GitHub
+Marquez, Hailey M.	25-02270	@halleigh-m
+Tabujara, Glenn B.	25-03667	@glenntabujara23
+Umali, Valerie A.	25-09706	@valerieumali
+
+
+🙏 Acknowledgment
+
+We would like to thank Ms. Fatima Marie P. Agdon, MSCS, our OOP 101 instructor, for her guidance throughout this project, and the College of Informatics and Computing Sciences, Batangas State University – Alangilan Campus, for the learning environment and resources.
+
+
+
+
+
+
