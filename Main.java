@@ -30,9 +30,9 @@ import java.util.function.*;
  *   Student    25-02270  Hailey M. Marquez      (adviser: Prof. Sheine O. Abe)
  *   Student    25-09706  Valerie A. Umali       (adviser: Prof. Sheine O. Abe)
  *   Adviser    A-001     Prof. Sheine O. Abe
- *   Instructor I-001     Ms. Fatima Marie P. Agdon
- *   Instructor I-002     Mr. Gerald P. Dano
- *   Instructor I-003     Mr. Lloyd Macatangay
+ *   Instructor I-001     Ms. Fatima Marie Agdon
+ *   Instructor I-002     Mr. Gerald Dano
+ *   Instructor I-003     Mr. Ninfa Vergara
  *   Instructor I-004     Mrs. Aurelia Vivas
  *   Instructor I-005     Mr. Lloyd Macatangay
  *   Instructor I-006     Mr. Joey De Castro
