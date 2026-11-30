@@ -158,32 +158,17 @@ classDiagram
 
 ## 📸 Sample Screenshots / Output / Highlights
 **Login Screen**
-```
 <img width="1215" height="872" alt="Screenshot 2026-11-30 195417" src="https://github.com/user-attachments/assets/98f483cc-13df-460f-9d2c-7d04f5ebc0a5" />
 
-```
-
 **Student: Book Appointment**
-
-```
 <img width="1211" height="886" alt="Screenshot 2026-11-30 195608" src="https://github.com/user-attachments/assets/87ecece5-2a7e-45ef-9906-b1b6f3c4ca52" />
 
-```
-
 **Adviser: Review and Forward Requests**
-
-```
 <img width="1207" height="867" alt="Screenshot 2026-11-30 195805" src="https://github.com/user-attachments/assets/d04f3b0a-19fb-4839-b09c-e1139455abce" />
 <img width="1211" height="872" alt="Screenshot 2026-11-30 195838" src="https://github.com/user-attachments/assets/c0d8e947-50ec-4193-9a6d-3c98c667edc8" />
 
-```
-
 **Instructor: Manage Forwarded Requests**
-
-```
 <img width="1211" height="871" alt="Screenshot 2026-11-30 200108" src="https://github.com/user-attachments/assets/07c70d57-3688-4da3-b7a3-f1c7e1254eaa" />
-
-```
 
 **Highlights**
 
