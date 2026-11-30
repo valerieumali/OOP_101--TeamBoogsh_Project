@@ -58,8 +58,7 @@ A Java-based application that organizes student consultation appointments, advis
    java Main
    ```
 
-   *(Replace `Main` with your actual main class name.)*
-
+   
 ### Option B: IDE (IntelliJ IDEA, Eclipse, NetBeans, or VS Code)
 
 1. Open the project folder in your IDE.
@@ -138,7 +137,7 @@ Start → Login → Role-Based Main Menu → Select Operation
 | `Adviser` | `adviserId`, `advisedSection` | `reviewRequest()`, `forwardRequest()`, `declineRequest()`, `monitorAdvisees()` |
 | `Instructor` | `instructorId`, `subject`, `advisedSection` | `setSchedule()`, `manageAppointment()`, `reviewRequest()`, `forwardRequest()`, `recordConsultation()` |
 
-*Classes may change as the project is developed.*
+
 
 ---
 
