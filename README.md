@@ -5,6 +5,7 @@
 ### *Book it. Review it. Approve it. Record it.*
 
 **OOP 101 Final Project | Team 7 (TEAMBOOGSH) | Section IT-2107**
+
 College of Informatics and Computing Sciences, Batangas State University – The National Engineering University, Alangilan Campus
 
 </div>
@@ -23,12 +24,12 @@ The **Student Consultation Appointment and Record Management System** is a Java-
 
 | Feature | Description |
 |---------|-------------|
-| 🔐 **Role-Based Login** | Students, advisers, and instructors log in and each sees only their own menu |
-| 📝 **Appointment Booking** | Students select an instructor, an available date and time, and a consultation purpose |
-| 🗓️ **Schedule Availability** | Instructors set available slots; the system checks for overlapping or already-taken slots |
-| 🔄 **Appointment Management** | Students cancel requests, advisers forward or decline them, and instructors approve, reschedule, or decline them. Each user sees the updated status on their own screen |
-| 📚 **Consultation Records** | Completed consultations are saved with the date, purpose, status, and notes |
-| 🔍 **Search and Appointment History** | Each user can search appointments and review previous consultation records shown for their role |
+|  **Role-Based Login** | Students, advisers, and instructors log in and each sees only their own menu |
+|  **Appointment Booking** | Students select an instructor, an available date and time, and a consultation purpose |
+|  **Schedule Availability** | Instructors set available slots; the system checks for overlapping or already-taken slots |
+|  **Appointment Management** | Students cancel requests, advisers forward or decline them, and instructors approve, reschedule, or decline them. Each user sees the updated status on their own screen |
+|  **Consultation Records** | Completed consultations are saved with the date, purpose, status, and notes |
+|  **Search and Appointment History** | Each user can search appointments and review previous consultation records shown for their role |
 
 ---
 
