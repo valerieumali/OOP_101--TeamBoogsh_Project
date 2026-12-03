@@ -46,10 +46,8 @@ The **Student Consultation Appointment and Record Management System** is a Java-
 
 ## 📁 Project Structure
 
-> This is the **planned** structure. Update it to match your final files.
-
 ```
-OOP_101-Project_Proposal/
+OOP_101--TeamBoogsh_Project/
 ├── Main.java      # Source code of the program
 └── README.md      # Project documentation
 ```
