@@ -59,82 +59,9 @@ OOP_101--TeamBoogsh_Project/
 
 ### UML Class Diagram
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#4A6FA5', 'primaryTextColor': '#000000', 'fontSize': '14px'}}}%%
-classDiagram
-    direction TB
+```
+<img width="2896" height="1898" alt="UML_Class_Diagram_Proposal" src="https://github.com/user-attachments/assets/d6d2b7cb-f3f3-4e8f-ad76-46a23845762e" />
 
-    class User {
-        <<abstract>>
-        -String userId
-        -String name
-        -String password
-        -String role
-        +login(String userId, String password) boolean
-        +displayMenu()* void
-        +logout() void
-    }
-
-    class Student {
-        -String studentId
-        -String program
-        -String adviserId
-        +bookAppointment(Instructor instructor, LocalDate date, LocalTime time, String purpose) AppointmentRecord
-        +checkStatus() List~AppointmentRecord~
-        +cancelAppointment(AppointmentRecord record) void
-        +viewRecords() List~AppointmentRecord~
-        +displayMenu() void
-    }
-
-    class Adviser {
-        -String adviserId
-        -String advisedSection
-        +reviewRequest() List~AppointmentRecord~
-        +forwardRequest(AppointmentRecord request) void
-        +declineRequest(AppointmentRecord request) void
-        +monitorAdvisees() List~AppointmentRecord~
-        +displayMenu() void
-    }
-
-    class Instructor {
-        -String instructorId
-        -String subject
-        -String advisedSection
-        +setSchedule(LocalDate date, LocalTime start, LocalTime end) void
-        +manageAppointment(AppointmentRecord record, String action) void
-        +reviewRequest() List~AppointmentRecord~
-        +forwardRequest(AppointmentRecord request) void
-        +recordConsultation(AppointmentRecord record, String notes) void
-        +displayMenu() void
-    }
-
-    class AppointmentRecord {
-        -LocalDate date
-        -String purpose
-        -String status
-        -String notes
-        +getStatus() String
-        +setStatus(String status) void
-        +getNotes() String
-        +setNotes(String notes) void
-    }
-
-    User <|-- Student
-    User <|-- Adviser
-    User <|-- Instructor
-
-    Adviser "1" o-- "*" Student : advises
-    Student "1" *-- "*" AppointmentRecord : requests
-    Adviser "1" --> "*" AppointmentRecord : reviews
-    Instructor "1" --> "*" AppointmentRecord : manages
-    Student ..> Instructor : books with
-    Adviser ..> Instructor : forwards to
-
-    style User fill:#D9E2F3,stroke:#1F3864,stroke-width:2px,color:#000000
-    style Student fill:#E2EFDA,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style Adviser fill:#FFF2CC,stroke:#B8860B,stroke-width:2px,color:#000000
-    style Instructor fill:#FCE4D6,stroke:#C55A11,stroke-width:2px,color:#000000
-    style AppointmentRecord fill:#E4DFEC,stroke:#5B3F8C,stroke-width:2px,color:#000000
 ```
 
 ---
