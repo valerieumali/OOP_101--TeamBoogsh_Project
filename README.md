@@ -60,133 +60,81 @@ OOP_101--TeamBoogsh_Project/
 ### UML Class Diagram
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#4A6FA5', 'primaryTextColor': '#000000', 'fontSize': '14px'}}}%%
 classDiagram
     direction TB
 
-    class Main {
-        +main(String[] args)$
-    }
     class User {
         <<abstract>>
         -String userId
         -String name
         -String password
         -String role
-        +getUserId() String
-        +getName() String
-        +getRole() String
-        +login(String id, String pw) boolean
-        +logout() String
-        +displayMenu()* String[][]
+        +login(String userId, String password) boolean
+        +displayMenu()* void
+        +logout() void
     }
+
     class Student {
+        -String studentId
         -String program
         -String adviserId
-        +bookAppointment(DataStore ds, Slot slot, String purpose) Appointment
-        +checkStatus(DataStore ds) List
-        +cancelAppointment(Appointment a)
-        +viewRecords(DataStore ds) List
-        +displayMenu() String[][]
+        +bookAppointment(Instructor instructor, LocalDate date, LocalTime time, String purpose) AppointmentRecord
+        +checkStatus() List~AppointmentRecord~
+        +cancelAppointment(AppointmentRecord record) void
+        +viewRecords() List~AppointmentRecord~
+        +displayMenu() void
     }
+
     class Adviser {
+        -String adviserId
         -String advisedSection
-        +reviewRequest(DataStore ds) List
-        +forwardRequest(Appointment a)
-        +declineRequest(Appointment a)
-        +monitorAdvisees(DataStore ds) List
-        +displayMenu() String[][]
+        +reviewRequest() List~AppointmentRecord~
+        +forwardRequest(AppointmentRecord request) void
+        +declineRequest(AppointmentRecord request) void
+        +monitorAdvisees() List~AppointmentRecord~
+        +displayMenu() void
     }
+
     class Instructor {
+        -String instructorId
         -String subject
-        +setSchedule(DataStore ds, LocalDate date, LocalTime start, LocalTime end) Slot
-        +removeSlot(DataStore ds, Slot slot)
-        +getByStatus(DataStore ds, Status status) List
-        +manageAppointment(DataStore ds, Appointment a, String action, Slot newSlot)
-        +recordConsultation(Appointment a, String notes)
-        +displayMenu() String[][]
+        -String advisedSection
+        +setSchedule(LocalDate date, LocalTime start, LocalTime end) void
+        +manageAppointment(AppointmentRecord record, String action) void
+        +reviewRequest() List~AppointmentRecord~
+        +forwardRequest(AppointmentRecord request) void
+        +recordConsultation(AppointmentRecord record, String notes) void
+        +displayMenu() void
     }
-    class Slot {
-        -String instructorId
+
+    class AppointmentRecord {
         -LocalDate date
-        -LocalTime start
-        -LocalTime end
-        +overlaps(Slot o) boolean
-        +getDateTimeLabel() String
-        +getRangeLabel() String
-    }
-    class Appointment {
-        -String studentId
-        -String instructorId
-        -Slot slot
         -String purpose
-        -Status status
+        -String status
         -String notes
-        -String forwardedBy
-        +getStatus() Status
-        +setStatus(Status status)
-        +setSlot(Slot slot)
-        +setNotes(String notes)
-        +setForwardedBy(String name)
+        +getStatus() String
+        +setStatus(String status) void
+        +getNotes() String
+        +setNotes(String notes) void
     }
-    class Status {
-        <<enumeration>>
-        PENDING
-        FORWARDED
-        APPROVED
-        COMPLETED
-        DECLINED
-        CANCELLED
-        +isActive() boolean
-    }
-    class DataStore {
-        -List users
-        -List slots
-        -List appointments
-        +authenticate(String role, String id, String pw) User
-        +findUser(String id) User
-        +getInstructors() List
-        +slotsOf(String instructorId) List
-        +addSlot(String id, LocalDate d, LocalTime s, LocalTime e) Slot
-        +removeSlot(Slot s)
-        +isTaken(Slot slot) boolean
-        +book(Student st, Slot slot, String purpose) Appointment
-        +save()
-        +reload()
-    }
-    class NetworkSync {
-        +int PORT
-        +configureHost()
-        +configureJoin(String ip)
-        +configureLocal()
-        +startHostServer()
-        +getSnapshot() byte[]
-        +putSnapshot(byte[] data)
-    }
-    class AppFrame {
-        -DataStore ds
-        -User current
-        +showLogin()
-        +showMenu()
-    }
-    class AppException
 
     User <|-- Student
     User <|-- Adviser
     User <|-- Instructor
-    Exception <|-- AppException
-    JFrame <|-- AppFrame
 
-    DataStore "1" o-- "*" User : users
-    DataStore "1" o-- "*" Slot : slots
-    DataStore "1" o-- "*" Appointment : appointments
-    Appointment --> Slot
-    Appointment --> Status
-    DataStore ..> NetworkSync : syncs data
-    AppFrame --> DataStore
-    AppFrame --> User : current user
-    Main ..> AppFrame : opens
-    Main ..> DataStore : creates
-    Main ..> NetworkSync : sets up
+    Adviser "1" o-- "*" Student : advises
+    Student "1" *-- "*" AppointmentRecord : requests
+    Adviser "1" --> "*" AppointmentRecord : reviews
+    Instructor "1" --> "*" AppointmentRecord : manages
+    Student ..> Instructor : books with
+    Adviser ..> Instructor : forwards to
+
+    style User fill:#D9E2F3,stroke:#1F3864,stroke-width:2px,color:#000000
+    style Student fill:#E2EFDA,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style Adviser fill:#FFF2CC,stroke:#B8860B,stroke-width:2px,color:#000000
+    style Instructor fill:#FCE4D6,stroke:#C55A11,stroke-width:2px,color:#000000
+    style AppointmentRecord fill:#E4DFEC,stroke:#5B3F8C,stroke-width:2px,color:#000000
 ```
 
 ---
