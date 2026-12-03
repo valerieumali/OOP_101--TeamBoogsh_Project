@@ -20,27 +20,32 @@ The **Student Consultation Appointment and Record Management System** is a Java-
 
 ---
 
-✨ Project Features
- Feature	            Description
- Role-Based Login	    Students, advisers, and instructors log in with their User ID and password, and each role gets its own menu
- Appointment Booking	Students pick an instructor, an available date and time, and a purpose, then check the status of or cancel their requests
- Schedule Availability	Instructors add and remove open consultation slots; overlapping slots and already-booked slots are blocked
- Appointment Management	Advisers forward or decline pending requests; instructors approve, reschedule, or decline forwarded requests
- Consultation Records	Completed consultations are saved with the date, purpose, status, and the instructor's notes
- Search                 Records and advisee consultations can be searched by keyword
- Multi-Device Sync	    One computer runs as HOST, others JOIN over Tailscale (TCP port 5050), or use LOCAL ONLY on a single PC
- Saved Data	            All slots and appointments are saved in consultation_data.txt
- Input Validation	    Invalid login, wrong date/time format, overlapping slots, duplicate bookings, and empty fields show a clear message instead of crashing
+## ✨ Project Features
+
+| Feature | Description |
+|---------|-------------|
+|  **Role-Based Login** | Students, advisers, and instructors log in with their User ID and password, and each role gets its own menu |
+|  **Appointment Booking** | Students pick an instructor, an available date and time, and a purpose, then check the status of or cancel their requests |
+|  **Schedule Availability** | Instructors add and remove open consultation slots; overlapping slots and already-booked slots are blocked |
+|  **Appointment Management** | Advisers forward or decline pending requests; instructors approve, reschedule, or decline forwarded requests |
+|  **Consultation Records** | Completed consultations are saved with the date, purpose, status, and the instructor's notes |
+|  **Search** | Records and advisee consultations can be searched by keyword |
+|  **Multi-Device Sync** | One computer runs as **HOST**, others **JOIN** over Tailscale (TCP port 5050), or use **LOCAL ONLY** on a single PC |
+|  **Saved Data** | All slots and appointments are saved in `consultation_data.txt` |
+|  **Input Validation** | Invalid login, wrong date/time format, overlapping slots, duplicate bookings, and empty fields show a clear message instead of crashing |
+
+**Appointment status flow:** `PENDING → FORWARDED → APPROVED → COMPLETED` (or `DECLINED` / `CANCELLED`)
+
 ---
 
 ## 🧩 OOP Principles Applied
 
 | Principle | How it is used in this project |
 |-----------|--------------------------------|
-| **Encapsulation** | User, appointment, and record data are kept private and accessed through methods |
-| **Inheritance** | `Student`, `Adviser`, and `Instructor` inherit common attributes and behavior from `User` |
-| **Polymorphism** | `displayMenu()` behaves differently for each role, so every user sees only their own menu after login |
-| **Abstraction** | `User` defines common behavior while hiding implementation details |
+| **Encapsulation** | Data fields such as `userId`, `password`, `slot`, and `status` are `private`, and are read or changed only through methods like `getName()` and `setStatus()` |
+| **Inheritance** | `Student`, `Adviser`, and `Instructor` all `extend` the `User` class and reuse its ID, name, password, role, `login()`, and `logout()` |
+| **Polymorphism** | Each subclass overrides `displayMenu()` with its own menu, and the screen shows the right menu for whichever `User` is logged in |
+| **Abstraction** | `User` is an `abstract` class with the abstract method `displayMenu()`, so only the subclasses decide what the menu contains |
 
 ---
 
@@ -56,59 +61,132 @@ OOP_101--TeamBoogsh_Project/
 
 ```mermaid
 classDiagram
+    direction TB
+
+    class Main {
+        +main(String[] args)$
+    }
     class User {
         <<abstract>>
         -String userId
         -String name
         -String password
         -String role
-        +login()
-        +displayMenu()*
-        +logout()
+        +getUserId() String
+        +getName() String
+        +getRole() String
+        +login(String id, String pw) boolean
+        +logout() String
+        +displayMenu()* String[][]
     }
     class Student {
-        -String studentId
         -String program
         -String adviserId
-        +bookAppointment()
-        +checkStatus()
-        +cancelAppointment()
-        +viewRecords()
-        +displayMenu()
+        +bookAppointment(DataStore ds, Slot slot, String purpose) Appointment
+        +checkStatus(DataStore ds) List
+        +cancelAppointment(Appointment a)
+        +viewRecords(DataStore ds) List
+        +displayMenu() String[][]
     }
     class Adviser {
-        -String adviserId
         -String advisedSection
-        +reviewRequest()
-        +forwardRequest()
-        +declineRequest()
-        +monitorAdvisees()
-        +displayMenu()
+        +reviewRequest(DataStore ds) List
+        +forwardRequest(Appointment a)
+        +declineRequest(Appointment a)
+        +monitorAdvisees(DataStore ds) List
+        +displayMenu() String[][]
     }
     class Instructor {
-        -String instructorId
         -String subject
-        -String advisedSection
-        +setSchedule()
-        +manageAppointment()
-        +reviewRequest()
-        +forwardRequest()
-        +recordConsultation()
-        +displayMenu()
+        +setSchedule(DataStore ds, LocalDate date, LocalTime start, LocalTime end) Slot
+        +removeSlot(DataStore ds, Slot slot)
+        +getByStatus(DataStore ds, Status status) List
+        +manageAppointment(DataStore ds, Appointment a, String action, Slot newSlot)
+        +recordConsultation(Appointment a, String notes)
+        +displayMenu() String[][]
     }
-    class AppointmentRecord {
-        -String date
+    class Slot {
+        -String instructorId
+        -LocalDate date
+        -LocalTime start
+        -LocalTime end
+        +overlaps(Slot o) boolean
+        +getDateTimeLabel() String
+        +getRangeLabel() String
+    }
+    class Appointment {
+        -String studentId
+        -String instructorId
+        -Slot slot
         -String purpose
-        -String status
+        -Status status
         -String notes
+        -String forwardedBy
+        +getStatus() Status
+        +setStatus(Status status)
+        +setSlot(Slot slot)
+        +setNotes(String notes)
+        +setForwardedBy(String name)
     }
+    class Status {
+        <<enumeration>>
+        PENDING
+        FORWARDED
+        APPROVED
+        COMPLETED
+        DECLINED
+        CANCELLED
+        +isActive() boolean
+    }
+    class DataStore {
+        -List users
+        -List slots
+        -List appointments
+        +authenticate(String role, String id, String pw) User
+        +findUser(String id) User
+        +getInstructors() List
+        +slotsOf(String instructorId) List
+        +addSlot(String id, LocalDate d, LocalTime s, LocalTime e) Slot
+        +removeSlot(Slot s)
+        +isTaken(Slot slot) boolean
+        +book(Student st, Slot slot, String purpose) Appointment
+        +save()
+        +reload()
+    }
+    class NetworkSync {
+        +int PORT
+        +configureHost()
+        +configureJoin(String ip)
+        +configureLocal()
+        +startHostServer()
+        +getSnapshot() byte[]
+        +putSnapshot(byte[] data)
+    }
+    class AppFrame {
+        -DataStore ds
+        -User current
+        +showLogin()
+        +showMenu()
+    }
+    class AppException
 
     User <|-- Student
     User <|-- Adviser
     User <|-- Instructor
-    Student "1" --> "*" AppointmentRecord : books
-    Adviser "1" --> "*" AppointmentRecord : reviews
-    Instructor "1" --> "*" AppointmentRecord : manages
+    Exception <|-- AppException
+    JFrame <|-- AppFrame
+
+    DataStore "1" o-- "*" User : users
+    DataStore "1" o-- "*" Slot : slots
+    DataStore "1" o-- "*" Appointment : appointments
+    Appointment --> Slot
+    Appointment --> Status
+    DataStore ..> NetworkSync : syncs data
+    AppFrame --> DataStore
+    AppFrame --> User : current user
+    Main ..> AppFrame : opens
+    Main ..> DataStore : creates
+    Main ..> NetworkSync : sets up
 ```
 
 ---
