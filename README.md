@@ -50,16 +50,8 @@ The **Student Consultation Appointment and Record Management System** is a Java-
 
 ```
 OOP_101-Project_Proposal/
-├── Main.java
-├── User.java
-├── Student.java
-├── Adviser.java
-├── Instructor.java
-├── AppointmentRecord.java
-├── docs/
-│   └── UML_Class_Diagram.png
-├── screenshots/
-└── README.md
+├── Main.java      # Source code of the program
+└── README.md      # Project documentation
 ```
 
 ### UML Class Diagram
