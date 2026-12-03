@@ -20,17 +20,17 @@ The **Student Consultation Appointment and Record Management System** is a Java-
 
 ---
 
-## ✨ Project Features
-
-| Feature | Description |
-|---------|-------------|
-|  **Role-Based Login** | Students, advisers, and instructors log in and each sees only their own menu |
-|  **Appointment Booking** | Students select an instructor, an available date and time, and a consultation purpose |
-|  **Schedule Availability** | Instructors set available slots; the system checks for overlapping or already-taken slots |
-|  **Appointment Management** | Students cancel requests, advisers forward or decline them, and instructors approve, reschedule, or decline them. Each user sees the updated status on their own screen |
-|  **Consultation Records** | Completed consultations are saved with the date, purpose, status, and notes |
-|  **Search and Appointment History** | Each user can search appointments and review previous consultation records shown for their role |
-
+✨ Project Features
+ Feature	            Description
+ Role-Based Login	    Students, advisers, and instructors log in with their User ID and password, and each role gets its own menu
+ Appointment Booking	Students pick an instructor, an available date and time, and a purpose, then check the status of or cancel their requests
+ Schedule Availability	Instructors add and remove open consultation slots; overlapping slots and already-booked slots are blocked
+ Appointment Management	Advisers forward or decline pending requests; instructors approve, reschedule, or decline forwarded requests
+ Consultation Records	Completed consultations are saved with the date, purpose, status, and the instructor's notes
+ Search                 Records and advisee consultations can be searched by keyword
+ Multi-Device Sync	    One computer runs as HOST, others JOIN over Tailscale (TCP port 5050), or use LOCAL ONLY on a single PC
+ Saved Data	            All slots and appointments are saved in consultation_data.txt
+ Input Validation	    Invalid login, wrong date/time format, overlapping slots, duplicate bookings, and empty fields show a clear message instead of crashing
 ---
 
 ## 🧩 OOP Principles Applied
