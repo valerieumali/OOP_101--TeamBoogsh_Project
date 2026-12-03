@@ -57,10 +57,9 @@ OOP_101--TeamBoogsh_Project/
 └── README.md      # Project documentation
 ```
 
-### UML Class Diagramb**
+### UML Class Diagram
 
-```
- <img width="2896" height="1898" alt="UML_Class_Diagram_Proposal" src="https://github.com/user-attachments/assets/d6d2b7cb-f3f3-4e8f-ad76-46a23845762e" />
+```<img width="2896" height="1898" alt="UML_Class_Diagram_Proposal" src="https://github.com/user-attachments/assets/d6d2b7cb-f3f3-4e8f-ad76-46a23845762e" />
 
 ```
 
